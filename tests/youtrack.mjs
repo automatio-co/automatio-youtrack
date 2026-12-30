@@ -78,29 +78,87 @@ writeFileSync(join(OUT, 'note.txt'), 'here');
 console.log(cli('app', 'upload', '--directory', copy));
 console.log(cli('app', 'attach', '--app', 'automatio', '--project', 'SHOP'));
 console.log(cli('app', 'enable', '--app', 'automatio'));
-console.log(cli('app', 'settings', '--app', 'automatio'));
+const setKey = (key) => cli('app', 'settings-set', '--app', 'automatio', '--settings', JSON.stringify({apiKey: key}));
+
+// A member of the project, and somebody with an account and no access to it
+for (const login of ['ann', 'olaf']) {
+  const user = await hub('/users?fields=id', {login, name: login[0].toUpperCase() + login.slice(1), details: [{type: 'LoginuserdetailsJSON', login, password: {type: 'PlainpasswordJSON', value: login}}]});
+  if (login !== 'ann') continue;
+  const team = (await hub('/projects?fields=id,key,team(id)&query=key:SHOP')).projects[0].team;
+  await hub(`/projectteams/${team.id}/users?fields=id`, {id: user.id});
+}
+const ann = await tokenOf('ann');
+const olaf = await tokenOf('olaf');
 
 const browser = await chromium.launch();
-const page = await browser.newPage({viewport: {width: 1280, height: 800}});
-page.on('request', (request) => request.url().includes('extensionEndpoints') && console.log('request', request.method(), request.url()));
+const page = await browser.newPage({viewport: {width: 1280, height: 860}});
+const requests = [];
+page.on('request', (request) => request.url().includes('xtensionEndpoints') && requests.push(request.url()));
 page.on('console', (message) => message.type() === 'error' && console.log('page:', message.text().slice(0, 300)));
 let shots = 0;
 const picture = (name) => page.screenshot({path: join(OUT, `${++shots}-${name}.png`)});
+const frame = page.frameLocator('iframe');
+const question = frame.getByLabel('Question for the AI agent');
+const ask = async (text) => {
+  await question.fill(text);
+  await frame.getByRole('button', {name: 'Ask', exact: true}).click();
+};
+const openDialog = async () => {
+  await page.getByRole('button', {name: 'Show more', exact: true}).first().click();
+  await page.waitForTimeout(700);
+  await picture('menu');
+  await page.getByText('Ask Automatio', {exact: true}).click();
+  await question.waitFor();
+};
 try {
   await page.goto(`${BASE}/issue/${issue.idReadable}`);
-  await page.waitForTimeout(8000);
-  await picture('first');
-  console.log(page.url());
-  if (await page.locator('input[name=username], #username').count()) {
-    await page.locator('input[name=username], #username').first().fill('admin');
-    await page.locator('input[name=password], #password').first().fill('admin');
-    await page.locator('button[type=submit]').first().click();
-    await page.waitForTimeout(10000);
+  await page.locator('input[name=username], #username').first().fill('ann');
+  await page.locator('input[name=password], #password').first().fill('ann');
+  await page.locator('button[type=submit]').first().click();
+  await page.getByRole('button', {name: 'Add tag'}).waitFor({timeout: 60_000});
+  await page.waitForTimeout(3000);
+  if (await page.getByText('Skip the tour').count()) await page.getByText('Skip the tour').click();
+
+  await openDialog();
+  await ask('When do I plant garlic?');
+  await frame.getByText('The API key is missing.').waitFor();
+  await picture('no-key');
+  setKey('wrong-key');
+  await ask('When do I plant garlic?');
+  await frame.getByText('This API key is not valid.').waitFor({timeout: 30_000});
+  setKey('test-key');
+  await ask('no credits');
+  await frame.getByText('No credits left. Add credits at').waitFor({timeout: 30_000});
+  await ask('ask back');
+  await frame.getByText('The agent has a question back.').waitFor({timeout: 40_000});
+
+  await frame.getByText('Send the summary and the description').click();
+  await ask('What can we plant from September to November?');
+  await frame.getByText('The agent is working.').waitFor();
+  await picture('working');
+  await frame.getByRole('table').waitFor({timeout: 40_000});
+  await picture('answer');
+  const goal = calls.filter((call) => call.path === '/agent').at(-1).body.goal;
+  assert.equal(goal, `What can we plant from September to November?\n\nMy question is about this issue in YouTrack:\n\nSHOP-1 ${'Write the planting guide for the autumn page'}\n\nWe need one table: what to plant from **September** to November, and how deep.`);
+  await frame.getByRole('button', {name: 'Add as comment'}).click();
+  await frame.getByRole('button', {name: 'Added'}).waitFor();
+  const comments = await api(admin, `/issues/${issue.idReadable}/comments?fields=text,author(login)`);
+  assert.equal(comments.length, 1);
+  assert.equal(comments[0].author.login, 'ann');
+  assert.ok(comments[0].text.includes('| **Garlic** |'));
+  await picture('added');
+  console.log('requests', [...new Set(requests)]);
+  console.log('client', [...new Set(calls.map((call) => call.agent))]);
+  console.log('settings', JSON.stringify(await api(admin, '/admin/apps?fields=name,settings&$top=3')).slice(0, 300));
+  for (const [name, token] of [['ann', ann], ['olaf', olaf]]) {
+    for (const url of new Set(requests)) {
+      const response = await fetch(url, {method: 'POST', headers: {authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json'}, body: '{}'});
+      console.log(name, url.split('/').at(-1), response.status, (await response.text()).slice(0, 200));
+    }
   }
-  await picture('issue');
-  console.log(page.url(), await page.locator('button').evaluateAll((all) => all.map((one) => `${one.getAttribute('aria-label') || one.title || one.innerText}#${one.dataset.test || ''}`).join(' | ')));
 } finally {
   await picture('last');
   await browser.close();
   server.close();
+  console.log(cli('app', 'logs', '--app', 'automatio').slice(-3000));
 }
