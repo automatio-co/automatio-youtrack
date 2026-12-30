@@ -91,8 +91,7 @@ for (const login of ['ann', 'rita', 'olaf']) {
   }
 }
 await api(admin, `/admin/projects/${project.id}/team/ownUsers?fields=id`, {id: people.ann});
-const roles = await api(admin, '/roles?fields=id,name&$top=50');
-console.log('roles', roles.map((role) => role.name).join(', '));
+const roles = await api(admin, '/roles?fields=id,name,permissions(id,key)&$top=50');
 await api(admin, '/assignedRoles?fields=id', {scope: {$type: 'GlobalScope'}, holder: {id: people.rita, $type: 'User'}, role: {id: roles.find((role) => role.name === 'Observer').id}, $type: 'AssignedRole'});
 const ann = await tokenOf('ann');
 const rita = await tokenOf('rita');
@@ -160,15 +159,38 @@ try {
   assert.equal(comments[0].author.login, 'ann');
   assert.ok(comments[0].text.includes('| **Garlic** |'));
   await picture('added');
-  console.log('requests', [...new Set(requests)]);
+  await frame.getByText('Check what matters').scrollIntoViewIfNeeded();
+
+  // Closed and opened again, in the dark theme: the answer is still there
+  await page.emulateMedia({colorScheme: 'dark'});
+  await page.reload();
+  await page.locator('[data-test~="edit-issue-button"]').first().waitFor({timeout: 60_000});
+  await page.waitForTimeout(2000);
+  await openDialog();
+  await frame.getByRole('table').waitFor();
+  assert.equal(await question.inputValue(), 'What can we plant from September to November?');
+  await picture('again');
+
   console.log('client', [...new Set(calls.map((call) => call.agent))]);
-  console.log('settings', JSON.stringify(await api(admin, '/admin/apps?fields=name,settings&$top=3')).slice(0, 300));
-  for (const [name, token] of [['ann', ann], ['rita', rita], ['olaf', olaf]]) {
-    for (const url of new Set(requests)) {
-      const response = await fetch(url, {method: 'POST', headers: {authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json'}, body: '{}'});
-      console.log(name, url.split('/').at(-1), response.status, (await response.text()).slice(0, 200));
-    }
+  console.log('theme', JSON.stringify(await api(ann, '/users/me/profiles/appearance?fields=uiTheme,useSystemTheme,theme,firstDayOfWeek', undefined, true).then((response) => response.text())));
+  console.log('roles', JSON.stringify(roles.map((role) => [role.name, role.permissions?.map((one) => one.key ?? one.id).filter((key) => /issue|comment/i.test(key)).join(' ')])));
+  const urls = [...new Set(requests)];
+  assert.equal(urls.length, 3);
+  const call = async (token, name) => {
+    const response = await fetch(urls.find((url) => url.endsWith(`/${name}`)), {method: 'POST', headers: {authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json'}, body: JSON.stringify({question: 'Hello'})});
+    return [response.status, await response.text()];
+  };
+  console.log('rita reads', (await api(rita, `/issues/${issue.idReadable}?fields=id`, undefined, true)).status, 'olaf reads', (await api(olaf, `/issues/${issue.idReadable}?fields=id`, undefined, true)).status);
+  const before = calls.length;
+  for (const [name, token] of [['rita', rita], ['olaf', olaf]]) for (const path of ['ask', 'check', 'comment']) {
+    const [status, text] = await call(token, path);
+    console.log(name, path, status, text.slice(0, 200));
+    assert.ok([403, 404].includes(status), `${name} may not ${path}`);
   }
+  assert.equal(calls.length, before, 'nothing was sent for them');
+  assert.deepEqual(await call(admin, 'check'), [200, '{"state":"none"}'], 'another person does not see the answer');
+  assert.equal((await call(admin, 'comment'))[0], 409);
+  console.log('all ok');
 } finally {
   await picture('last');
   await browser.close();
