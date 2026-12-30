@@ -84,7 +84,9 @@ const setKey = (key) => cli('app', 'settings-set', '--app', 'automatio', '--sett
 for (const login of ['ann', 'olaf']) {
   const user = await hub('/users?fields=id', {login, name: login[0].toUpperCase() + login.slice(1), details: [{type: 'LoginuserdetailsJSON', login, password: {type: 'PlainpasswordJSON', value: login}}]});
   if (login !== 'ann') continue;
-  const team = (await hub('/projects?fields=id,key,team(id)&query=key:SHOP')).projects[0].team;
+  const all = await hub('/projects?fields=id,key,team(id)&$top=50');
+  const team = all.projects?.find((one) => one.key === 'SHOP')?.team;
+  assert.ok(team, JSON.stringify(all));
   await hub(`/projectteams/${team.id}/users?fields=id`, {id: user.id});
 }
 const ann = await tokenOf('ann');
