@@ -52,11 +52,12 @@ const basic = (login) => `Basic ${Buffer.from(`${login}:${login}`).toString('bas
 const hub = (path, body, login = 'admin') => fetch(`${BASE}/hub/api/rest${path}`, {method: body ? 'POST' : 'GET', headers: {authorization: basic(login), accept: 'application/json', 'content-type': 'application/json'}, body: body && JSON.stringify(body)}).then(json);
 const api = (token, path, body, raw = false) => fetch(`${BASE}/api${path}`, {method: body ? 'POST' : 'GET', headers: {authorization: `Bearer ${token}`, accept: 'application/json', 'content-type': 'application/json'}, body: body && JSON.stringify(body)}).then((response) => (raw ? response : json(response)));
 
-for (let left = 150; ; left--) {
-  try { await hub('/users/me?fields=id,login'); break; } catch (error) { if (!left) throw error; await new Promise((done) => setTimeout(done, 3000)); }
+let service;
+for (let left = 150; !service; left--) {
+  try { service = (await hub('/services?fields=id,applicationName')).services.find((one) => one.applicationName === 'YouTrack'); } catch (error) { if (!left) throw error; }
+  if (!service) { assert.ok(left, 'YouTrack is ready'); await new Promise((done) => setTimeout(done, 3000)); }
 }
-const services = await hub('/services?fields=id,name,applicationName');
-const scope = [{id: '0-0-0-0-0'}, {id: services.services.find((service) => service.applicationName === 'YouTrack').id}];
+const scope = [{id: '0-0-0-0-0'}, {id: service.id}];
 const tokenOf = async (login) => (await hub('/users/me/permanenttokens?fields=id,token', {name: `test-${Date.now()}`, scope}, login)).token;
 const admin = await tokenOf('admin');
 const me = await api(admin, '/users/me?fields=id,login');
@@ -86,6 +87,14 @@ try {
   await page.waitForTimeout(8000);
   await picture('first');
   console.log(page.url());
+  if (await page.locator('input[name=username], #username').count()) {
+    await page.locator('input[name=username], #username').first().fill('admin');
+    await page.locator('input[name=password], #password').first().fill('admin');
+    await page.locator('button[type=submit]').first().click();
+    await page.waitForTimeout(10000);
+  }
+  await picture('issue');
+  console.log(page.url(), await page.locator('button').evaluateAll((all) => all.map((one) => `${one.getAttribute('aria-label') || one.title || one.innerText}#${one.dataset.test || ''}`).join(' | ')));
 } finally {
   await picture('last');
   await browser.close();
