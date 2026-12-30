@@ -60,7 +60,10 @@ for (let left = 150; !service; left--) {
 const scope = [{id: '0-0-0-0-0'}, {id: service.id}];
 const tokenOf = async (login) => (await hub('/users/me/permanenttokens?fields=id,token', {name: `test-${Date.now()}`, scope}, login)).token;
 const admin = await tokenOf('admin');
-const me = await api(admin, '/users/me?fields=id,login');
+let me;
+for (let left = 60; !me; left--) {
+  try { me = await api(admin, '/users/me?fields=id,login'); } catch (error) { if (!left) throw error; await new Promise((done) => setTimeout(done, 3000)); }
+}
 const project = await api(admin, '/admin/projects?fields=id,shortName', {name: 'Garden shop', shortName: 'SHOP', leader: {id: me.id}});
 const issue = await api(admin, '/issues?fields=id,idReadable', {project: {id: project.id}, summary: 'Write the planting guide for the autumn page', description: 'We need one table: what to plant from **September** to November, and how deep.'});
 console.log('issue', issue.idReadable);
@@ -71,6 +74,7 @@ cpSync(join(HERE, '..', 'dist'), copy, {recursive: true});
 const backend = readFileSync(join(copy, 'backend.js'), 'utf8');
 assert.ok(backend.includes("'https://automatio.ai/api/v1'"));
 writeFileSync(join(copy, 'backend.js'), backend.replace('https://automatio.ai/api/v1', `http://localhost:${PORT}/api/v1`));
+writeFileSync(join(OUT, 'note.txt'), 'here');
 console.log(cli('app', 'upload', '--directory', copy));
 console.log(cli('app', 'attach', '--app', 'automatio', '--project', 'SHOP'));
 console.log(cli('app', 'enable', '--app', 'automatio'));
