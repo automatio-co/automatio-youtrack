@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "check": "tsc",
-    "build": "vite build && youtrack-app app validate --directory dist && node -e \"fs.rmSync('automatio.zip',{force:true})\" && cd dist && zip -qr ../automatio.zip .",
+    "build": "vite build && youtrack-app app validate --directory dist && cd dist && python3 -m zipfile -c ../automatio.zip *",
     "test": "node tests/youtrack.mjs"
   },
   "devDependencies": {
