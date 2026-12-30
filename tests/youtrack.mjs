@@ -93,7 +93,7 @@ for (const login of ['ann', 'rita', 'olaf']) {
 await api(admin, `/admin/projects/${project.id}/team/ownUsers?fields=id`, {id: people.ann});
 const roles = await api(admin, '/roles?fields=id,name&$top=50');
 console.log('roles', roles.map((role) => role.name).join(', '));
-await api(admin, '/assignedRoles?fields=id', {scope: {project: {id: project.id}, $type: 'ProjectScope'}, holder: {id: people.rita, $type: 'User'}, role: {id: roles.find((role) => role.name === 'Issue Reader').id}, $type: 'AssignedRole'});
+await api(admin, '/assignedRoles?fields=id', {scope: {project: {id: project.id}, $type: 'ProjectScope'}, holder: {id: people.rita, $type: 'User'}, role: {id: roles.find((role) => role.name === 'Observer').id}, $type: 'AssignedRole'});
 const ann = await tokenOf('ann');
 const rita = await tokenOf('rita');
 const olaf = await tokenOf('olaf');
