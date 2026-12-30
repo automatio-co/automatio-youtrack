@@ -84,7 +84,11 @@ const setKey = (key) => cli('app', 'settings-set', '--app', 'automatio', '--sett
 const people = {};
 for (const login of ['ann', 'rita', 'olaf']) {
   await hub('/users?fields=id', {login, name: login[0].toUpperCase() + login.slice(1), details: [{type: 'LoginuserdetailsJSON', login, password: {type: 'PlainpasswordJSON', value: login}}]});
-  people[login] = (await api(admin, `/users/${login}?fields=id`)).id;
+  for (let left = 20; !people[login]; left--) {
+    const users = await api(admin, '/users?fields=id,login&$top=50');
+    people[login] = users.find((user) => user.login === login)?.id;
+    if (!people[login]) { assert.ok(left, `${login} is not in ${JSON.stringify(users)}`); await new Promise((done) => setTimeout(done, 1500)); }
+  }
 }
 await api(admin, `/admin/projects/${project.id}/team/ownUsers?fields=id`, {id: people.ann});
 const roles = await api(admin, '/roles?fields=id,name&$top=50');
