@@ -128,11 +128,15 @@ try {
   await page.waitForTimeout(3000);
   if (await page.getByText('Skip the tour').count()) await page.getByText('Skip the tour').click();
 
-  await openDialog();
-  await ask('When do I plant garlic?');
-  await frame.getByText('The API key is missing.').waitFor();
-  await picture('no-key');
+  await page.locator('[title="Show more"], [aria-label="Show more"]').first().click();
+  await page.getByText('Print issue').waitFor();
+  console.log('entry without a key', await page.getByText('Ask Automatio', {exact: true}).count());
+  await page.keyboard.press('Escape');
   setKey('wrong-key');
+  await page.reload();
+  await page.locator('[data-test~="edit-issue-button"]').first().waitFor({timeout: 60_000});
+  await page.waitForTimeout(2000);
+  await openDialog();
   await ask('When do I plant garlic?');
   await frame.getByText('This API key is not valid.').waitFor({timeout: 30_000});
   setKey('test-key');
@@ -169,5 +173,6 @@ try {
   await picture('last');
   await browser.close();
   server.close();
+  console.log(cli('app', 'info', '--app', 'automatio').slice(0, 1500), cli('app', 'requirement-errors', '--app', 'automatio').slice(0, 1500));
   console.log(cli('app', 'logs', '--app', 'automatio').slice(-3000));
 }
