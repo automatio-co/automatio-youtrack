@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "Automatio",
+  "description": "Make an API key at automatio.ai, Integrations, API keys. Every question that a user asks uses credits of the account the key belongs to.",
+  "properties": {
+    "apiKey": {
+      "title": "API key",
+      "description": "One key for all projects. A project can have its own.",
+      "type": "string",
+      "format": "secret"
+    }
+  },
+  "required": ["apiKey"]
+}

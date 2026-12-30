@@ -1,0 +1,27 @@
+{
+  "private": true,
+  "name": "automatio-youtrack",
+  "description": "Automatio for YouTrack",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "check": "tsc",
+    "build": "vite build && youtrack-app app validate --directory dist && node -e \"fs.rmSync('automatio.zip',{force:true})\" && cd dist && zip -qr ../automatio.zip .",
+    "test": "node tests/youtrack.mjs"
+  },
+  "devDependencies": {
+    "@jetbrains/ring-ui-built": "^7.0.138",
+    "@jetbrains/youtrack-apps-tools": "^1.0.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "core-js": "^3.52.0",
+    "playwright": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "entityTypeExtensions": [
+    {
+      "entityType": "User",
+      "properties": {
+        "answers": { "type": "string" }
+      }
+    }
+  ]
+}

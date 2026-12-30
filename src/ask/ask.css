@@ -1,0 +1,14 @@
+body { margin: 0; background: var(--ring-content-background-color); color: var(--ring-text-color); font: var(--ring-font-size, 14px)/var(--ring-line-height, 20px) var(--ring-font-family); }
+.ask { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.problem { margin: 0; color: var(--ring-error-color); }
+.note { margin: 0; color: var(--ring-secondary-color); font-size: 12px; line-height: 16px; }
+section { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1px solid var(--ring-line-color); }
+.answer { overflow-wrap: break-word; }
+.answer > :first-child { margin-top: 0; }
+.answer > :last-child { margin-bottom: 0; }
+.answer a { color: var(--ring-link-color); }
+.answer pre { white-space: pre-wrap; padding: 8px; background: var(--ring-sidebar-background-color); }
+.answer h1, .answer h2, .answer h3, .answer h4 { font-size: 14px; line-height: 20px; margin: 12px 0 4px; }
+.answer table { display: block; overflow-x: auto; border-collapse: collapse; }
+.answer th, .answer td { padding: 4px 8px; border: 1px solid var(--ring-line-color); text-align: left; vertical-align: top; }

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json.schemastore.org/youtrack-app.json",
+  "name": "automatio",
+  "title": "Automatio",
+  "description": "Ask an AI agent that looks things up on the web, from any issue, and add its answer as a comment.",
+  "version": "1.0.0",
+  "url": "https://github.com/automatio-co/automatio-youtrack",
+  "icon": "icon.svg",
+  "iconDark": "icon.svg",
+  "minYouTrackVersion": "2026.2.0",
+  "changeNotes": "First version.",
+  "vendor": {
+    "name": "Automatio",
+    "url": "https://automatio.ai",
+    "email": "support@automatio.ai"
+  },
+  "widgets": [
+    {
+      "key": "ask",
+      "name": "Ask Automatio",
+      "description": "Ask an AI agent a question about this issue",
+      "extensionPoint": "ISSUE_OPTIONS_MENU_ITEM",
+      "indexPath": "ask/index.html",
+      "iconPath": "icon.svg",
+      "permissions": ["CREATE_COMMENT"],
+      "expectedDimensions": { "width": 640, "height": 420 }
+    }
+  ]
+}
