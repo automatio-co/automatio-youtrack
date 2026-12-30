@@ -80,7 +80,7 @@ console.log(cli('app', 'attach', '--app', 'automatio', '--project', 'SHOP'));
 console.log(cli('app', 'enable', '--app', 'automatio'));
 const setKey = (key) => cli('app', 'settings-set', '--app', 'automatio', '--settings', JSON.stringify({apiKey: key}));
 
-// Ann is in the project's team, Rita may only read its issues, Olaf has an account and no access
+// Ann is in the project's team, Rita is an observer, Olaf has an account and no access
 const people = {};
 for (const login of ['ann', 'rita', 'olaf']) {
   await hub('/users?fields=id', {login, name: login[0].toUpperCase() + login.slice(1), details: [{type: 'LoginuserdetailsJSON', login, password: {type: 'PlainpasswordJSON', value: login}}]});
@@ -93,7 +93,7 @@ for (const login of ['ann', 'rita', 'olaf']) {
 await api(admin, `/admin/projects/${project.id}/team/ownUsers?fields=id`, {id: people.ann});
 const roles = await api(admin, '/roles?fields=id,name&$top=50');
 console.log('roles', roles.map((role) => role.name).join(', '));
-await api(admin, '/assignedRoles?fields=id', {scope: {project: {id: project.id}, $type: 'ProjectScope'}, holder: {id: people.rita, $type: 'User'}, role: {id: roles.find((role) => role.name === 'Observer').id}, $type: 'AssignedRole'});
+await api(admin, '/assignedRoles?fields=id', {scope: {$type: 'GlobalScope'}, holder: {id: people.rita, $type: 'User'}, role: {id: roles.find((role) => role.name === 'Observer').id}, $type: 'AssignedRole'});
 const ann = await tokenOf('ann');
 const rita = await tokenOf('rita');
 const olaf = await tokenOf('olaf');
