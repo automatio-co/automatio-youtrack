@@ -45,7 +45,7 @@ const server = http.createServer(async (request, response) => {
 // YouTrack
 const json = async (response) => {
   const text = await response.text();
-  if (!response.ok) throw new Error(`${response.url} ${response.status} ${text.slice(0, 600)}`);
+  if (!response.ok || text.startsWith('<')) throw new Error(`${response.url} ${response.status} ${text.slice(0, 600)}`);
   return text ? JSON.parse(text) : undefined;
 };
 const basic = (login) => `Basic ${Buffer.from(`${login}:${login}`).toString('base64')}`;
@@ -80,7 +80,7 @@ console.log(cli('app', 'attach', '--app', 'automatio', '--project', 'SHOP'));
 console.log(cli('app', 'enable', '--app', 'automatio'));
 const setKey = (key) => cli('app', 'settings-set', '--app', 'automatio', '--settings', JSON.stringify({apiKey: key}));
 
-// Ann is in the project's team, Rita is an observer, Olaf has an account and no access
+// Ann is in the project's team, Rita may read issues and not comment, Olaf has an account and no access
 const people = {};
 for (const login of ['ann', 'rita', 'olaf']) {
   await hub('/users?fields=id', {login, name: login[0].toUpperCase() + login.slice(1), details: [{type: 'LoginuserdetailsJSON', login, password: {type: 'PlainpasswordJSON', value: login}}]});
@@ -91,8 +91,8 @@ for (const login of ['ann', 'rita', 'olaf']) {
   }
 }
 await api(admin, `/admin/projects/${project.id}/team/ownUsers?fields=id`, {id: people.ann});
-const roles = await api(admin, '/roles?fields=id,name,permissions(id,key)&$top=50');
-await api(admin, '/assignedRoles?fields=id', {scope: {$type: 'GlobalScope'}, holder: {id: people.rita, $type: 'User'}, role: {id: roles.find((role) => role.name === 'Observer').id}, $type: 'AssignedRole'});
+const reader = await hub('/roles?fields=id', {key: 'reader', name: 'Reader', permissions: ['READ_ISSUE', 'READ_COMMENT'].map((key) => ({key: `JetBrains.YouTrack.${key}`}))});
+await hub('/projectroles?fields=id', {type: 'userProjectRole', role: {id: reader.id}, project: {id: '0'}, owner: {type: 'user', id: (await hub('/users?query=login:rita&fields=id')).users[0].id}});
 const ann = await tokenOf('ann');
 const rita = await tokenOf('rita');
 const olaf = await tokenOf('olaf');
@@ -172,15 +172,14 @@ try {
   await picture('again');
 
   console.log('client', [...new Set(calls.map((call) => call.agent))]);
-  console.log('theme', JSON.stringify(await api(ann, '/users/me/profiles/appearance?fields=uiTheme,useSystemTheme,theme,firstDayOfWeek', undefined, true).then((response) => response.text())));
-  console.log('roles', JSON.stringify(roles.map((role) => [role.name, role.permissions?.map((one) => one.key ?? one.id).filter((key) => /issue|comment/i.test(key)).join(' ')])));
   const urls = [...new Set(requests)];
   assert.equal(urls.length, 3);
   const call = async (token, name) => {
     const response = await fetch(urls.find((url) => url.endsWith(`/${name}`)), {method: 'POST', headers: {authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json'}, body: JSON.stringify({question: 'Hello'})});
     return [response.status, await response.text()];
   };
-  console.log('rita reads', (await api(rita, `/issues/${issue.idReadable}?fields=id`, undefined, true)).status, 'olaf reads', (await api(olaf, `/issues/${issue.idReadable}?fields=id`, undefined, true)).status);
+  const reads = async (token) => (await api(token, `/issues/${issue.idReadable}?fields=id`, undefined, true)).status;
+  assert.deepEqual([await reads(rita), await reads(olaf)], [200, 404]);
   const before = calls.length;
   for (const [name, token] of [['rita', rita], ['olaf', olaf]]) for (const path of ['ask', 'check', 'comment']) {
     const [status, text] = await call(token, path);
