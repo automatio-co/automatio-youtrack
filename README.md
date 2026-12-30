@@ -12,7 +12,7 @@ Example: open an issue, choose **Show more** (the three dots under the title), *
 
 ## Getting started
 
-You need YouTrack 2026.2 or later and an account at [automatio.ai](https://automatio.ai). Automatio is a paid service. A new account has free credits and needs no card. What a question costs depends on the work.
+You need YouTrack 2026.3 or later and an account at [automatio.ai](https://automatio.ai). Automatio is a paid service. A new account has free credits and needs no card. What a question costs depends on the work.
 
 1. Install the app from JetBrains Marketplace, or upload `automatio.zip` from the [releases](https://github.com/automatio-co/automatio-youtrack/releases) under **Administration**, **Apps**.
 2. Make an API key at [automatio.ai/integrations](https://automatio.ai/integrations?tab=api-keys). Give it only what questions need. Everybody who may comment on issues can ask with it, and its owner pays.

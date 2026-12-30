@@ -7,7 +7,7 @@
   "url": "https://github.com/automatio-co/automatio-youtrack",
   "icon": "icon.svg",
   "iconDark": "icon.svg",
-  "minYouTrackVersion": "2026.2.0",
+  "minYouTrackVersion": "2026.3.0",
   "changeNotes": "First version.",
   "vendor": {
     "name": "Automatio",

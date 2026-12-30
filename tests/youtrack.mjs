@@ -91,8 +91,13 @@ for (const login of ['ann', 'rita', 'olaf']) {
   }
 }
 await api(admin, `/admin/projects/${project.id}/team/ownUsers?fields=id`, {id: people.ann});
-const reader = await hub('/roles?fields=id', {key: 'reader', name: 'Reader', permissions: ['READ_ISSUE', 'READ_COMMENT'].map((key) => ({key: `JetBrains.YouTrack.${key}`}))});
-await hub('/projectroles?fields=id', {type: 'userProjectRole', role: {id: reader.id}, project: {id: '0'}, owner: {type: 'user', id: (await hub('/users?query=login:rita&fields=id')).users[0].id}});
+await hub('/roles?fields=id', {key: 'reader', name: 'Reader', permissions: ['READ_ISSUE', 'READ_COMMENT'].map((key) => ({key: `JetBrains.YouTrack.${key}`}))});
+let reader;
+for (let left = 20; !reader; left--) {
+  reader = (await api(admin, '/roles?fields=id,name&$top=50')).find((role) => role.name === 'Reader');
+  if (!reader) { assert.ok(left, 'the role is there'); await new Promise((done) => setTimeout(done, 1500)); }
+}
+await api(admin, '/assignedRoles?fields=id', {scope: {$type: 'GlobalScope'}, holder: {id: people.rita, $type: 'User'}, role: {id: reader.id}, $type: 'AssignedRole'});
 const ann = await tokenOf('ann');
 const rita = await tokenOf('rita');
 const olaf = await tokenOf('olaf');
