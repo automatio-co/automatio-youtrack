@@ -91,12 +91,14 @@ for (const login of ['ann', 'rita', 'olaf']) {
   }
 }
 await api(admin, `/admin/projects/${project.id}/team/ownUsers?fields=id`, {id: people.ann});
-await hub('/roles?fields=id', {key: 'reader', name: 'Reader', permissions: ['JetBrains.YouTrack.READ_ISSUE', 'JetBrains.YouTrack.READ_COMMENT', 'jetbrains.jetpass.project-read', 'jetbrains.jetpass.project-read-basic'].map((key) => ({key}))});
-let reader;
-for (let left = 20; !reader; left--) {
-  reader = (await api(admin, '/roles?fields=id,name&$top=50')).find((role) => role.name === 'Reader');
-  if (!reader) { assert.ok(left, 'the role is there'); await new Promise((done) => setTimeout(done, 1500)); }
-}
+const roles = await api(admin, '/roles?fields=id,name,permissions(id,key)&$top=50');
+const wanted = roles.find((role) => role.name === 'System Admin').permissions.filter((one) => /\.(READ_ISSUE|READ_COMMENT)$|project-read(-basic)?$/.test(one.key));
+const reader = await api(admin, '/roles?fields=id,name,permissions(key)', {name: 'Reader', permissions: wanted.map(({id}) => ({id}))}).catch(async (error) => {
+  console.log('role', error.message.slice(0, 300));
+  const made = await hub('/roles?fields=id', {key: 'reader', name: 'Reader'});
+  return api(admin, `/roles/${made.id}?fields=id,name,permissions(key)`, {permissions: wanted.map(({id}) => ({id}))});
+});
+console.log('reader', JSON.stringify(reader), 'wanted', wanted.map((one) => one.key).join(' '));
 await api(admin, '/assignedRoles?fields=id', {scope: {$type: 'GlobalScope'}, holder: {id: people.rita, $type: 'User'}, role: {id: reader.id}, $type: 'AssignedRole'});
 const ann = await tokenOf('ann');
 const rita = await tokenOf('rita');
@@ -185,7 +187,6 @@ try {
   };
   const reads = async (token) => (await api(token, `/issues/${issue.idReadable}?fields=id`, undefined, true)).status;
   for (let left = 20; left && (await reads(rita)) !== 200; left--) await new Promise((done) => setTimeout(done, 1500));
-  console.log('reader', JSON.stringify(await api(admin, `/roles/${reader.id}?fields=name,permissions(key)`)), JSON.stringify(await api(admin, `/users/${people.rita}?fields=login,assignedRoles(role(name),scope($type))`, undefined, true).then((response) => response.text())), (await (await api(rita, '/admin/projects?fields=shortName', undefined, true)).text()).slice(0, 200));
   assert.deepEqual([await reads(rita), await reads(olaf)], [200, 404]);
   const before = calls.length;
   for (const [name, token] of [['rita', rita], ['olaf', olaf]]) for (const path of ['ask', 'check', 'comment']) {
