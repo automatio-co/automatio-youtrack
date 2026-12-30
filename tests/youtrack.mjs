@@ -145,7 +145,7 @@ try {
   await ask('ask back');
   await frame.getByText('The agent has a question back.').waitFor({timeout: 40_000});
 
-  await frame.getByText('Send the summary and the description').click();
+  await frame.getByRole('checkbox').check({force: true});
   await ask('What can we plant from September to November?');
   await frame.getByText('The agent is working.').waitFor();
   await picture('working');
