@@ -100,6 +100,7 @@ const olaf = await tokenOf('olaf');
 
 const browser = await chromium.launch();
 const page = await browser.newPage({viewport: {width: 1280, height: 860}});
+page.setDefaultTimeout(20_000);
 const requests = [];
 page.on('request', (request) => request.url().includes('xtensionEndpoints') && requests.push(request.url()));
 page.on('console', (message) => message.type() === 'error' && console.log('page:', message.text().slice(0, 300)));
@@ -112,7 +113,7 @@ const ask = async (text) => {
   await frame.getByRole('button', {name: 'Ask', exact: true}).click();
 };
 const openDialog = async () => {
-  await page.getByRole('button', {name: 'Show more', exact: true}).first().click();
+  await page.locator('[title="Show more"], [aria-label="Show more"]').first().click();
   await page.waitForTimeout(700);
   await picture('menu');
   await page.getByText('Ask Automatio', {exact: true}).click();
@@ -123,7 +124,7 @@ try {
   await page.locator('input[name=username], #username').first().fill('ann');
   await page.locator('input[name=password], #password').first().fill('ann');
   await page.locator('button[type=submit]').first().click();
-  await page.getByRole('button', {name: 'Add tag'}).waitFor({timeout: 60_000});
+  await page.locator('[data-test~="edit-issue-button"]').first().waitFor({timeout: 60_000});
   await page.waitForTimeout(3000);
   if (await page.getByText('Skip the tour').count()) await page.getByText('Skip the tour').click();
 
