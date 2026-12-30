@@ -7,5 +7,5 @@ export default defineConfig({
   publicDir: '../public',
   base: './',
   plugins: [react()],
-  build: {outDir: '../dist', emptyOutDir: true, target: 'esnext', modulePreload: false, rollupOptions: {input: 'src/ask/index.html'}}
+  build: {outDir: '../dist', emptyOutDir: true, target: 'esnext', modulePreload: false, assetsDir: 'widgets/assets', rollupOptions: {input: 'src/widgets/ask/index.html'}}
 });

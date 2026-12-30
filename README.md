@@ -38,6 +38,6 @@ npm run build    # dist/ and automatio.zip, checked with JetBrains' validator
 npm test         # works the app in a real YouTrack, see .github/workflows/test.yml
 ```
 
-`public/backend.js` runs in YouTrack, `src/ask/` is the window.
+`public/backend.js` runs in YouTrack, `src/widgets/ask/` is the window.
 
 MIT license. Help: support@automatio.ai

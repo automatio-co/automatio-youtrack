@@ -21,7 +21,7 @@
       "description": "Ask an AI agent a question about this issue",
       "extensionPoint": "ISSUE_OPTIONS_MENU_ITEM",
       "indexPath": "ask/index.html",
-      "iconPath": "icon.svg",
+      "iconPath": "ask/icon.svg",
       "permissions": ["CREATE_COMMENT"],
       "expectedDimensions": { "width": 640, "height": 420 }
     }
