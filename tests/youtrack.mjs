@@ -80,16 +80,18 @@ console.log(cli('app', 'attach', '--app', 'automatio', '--project', 'SHOP'));
 console.log(cli('app', 'enable', '--app', 'automatio'));
 const setKey = (key) => cli('app', 'settings-set', '--app', 'automatio', '--settings', JSON.stringify({apiKey: key}));
 
-// A member of the project, and somebody with an account and no access to it
-for (const login of ['ann', 'olaf']) {
-  const user = await hub('/users?fields=id', {login, name: login[0].toUpperCase() + login.slice(1), details: [{type: 'LoginuserdetailsJSON', login, password: {type: 'PlainpasswordJSON', value: login}}]});
-  if (login !== 'ann') continue;
-  const all = await hub('/projects?fields=id,key,team(id)&$top=50');
-  const team = all.projects?.find((one) => one.key === 'SHOP')?.team;
-  assert.ok(team, JSON.stringify(all));
-  await hub(`/projectteams/${team.id}/users?fields=id`, {id: user.id});
+// Ann is in the project's team, Rita may only read its issues, Olaf has an account and no access
+const people = {};
+for (const login of ['ann', 'rita', 'olaf']) {
+  await hub('/users?fields=id', {login, name: login[0].toUpperCase() + login.slice(1), details: [{type: 'LoginuserdetailsJSON', login, password: {type: 'PlainpasswordJSON', value: login}}]});
+  people[login] = (await api(admin, `/users/${login}?fields=id`)).id;
 }
+await api(admin, `/admin/projects/${project.id}/team/ownUsers?fields=id`, {id: people.ann});
+const roles = await api(admin, '/roles?fields=id,name&$top=50');
+console.log('roles', roles.map((role) => role.name).join(', '));
+await api(admin, '/assignedRoles?fields=id', {scope: {project: {id: project.id}, $type: 'ProjectScope'}, holder: {id: people.rita, $type: 'User'}, role: {id: roles.find((role) => role.name === 'Issue Reader').id}, $type: 'AssignedRole'});
 const ann = await tokenOf('ann');
+const rita = await tokenOf('rita');
 const olaf = await tokenOf('olaf');
 
 const browser = await chromium.launch();
@@ -152,7 +154,7 @@ try {
   console.log('requests', [...new Set(requests)]);
   console.log('client', [...new Set(calls.map((call) => call.agent))]);
   console.log('settings', JSON.stringify(await api(admin, '/admin/apps?fields=name,settings&$top=3')).slice(0, 300));
-  for (const [name, token] of [['ann', ann], ['olaf', olaf]]) {
+  for (const [name, token] of [['ann', ann], ['rita', rita], ['olaf', olaf]]) {
     for (const url of new Set(requests)) {
       const response = await fetch(url, {method: 'POST', headers: {authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json'}, body: '{}'});
       console.log(name, url.split('/').at(-1), response.status, (await response.text()).slice(0, 200));
