@@ -16,7 +16,8 @@ const PORT = 8766;
 const HERE = import.meta.dirname;
 const OUT = join(HERE, '..', 'out');
 mkdirSync(OUT, {recursive: true});
-const ANSWER = readFileSync(join(HERE, 'answer.md'), 'utf8');
+const NAMES = 'Questions? Ask @admin, @ann or write to garden@ann.example. In code `@ann` stays.';
+const ANSWER = `${readFileSync(join(HERE, 'answer.md'), 'utf8')}\n\n${NAMES}`;
 
 // The service
 const calls = [];
@@ -165,6 +166,14 @@ try {
   assert.equal(comments.length, 1);
   assert.equal(comments[0].author.login, 'ann');
   assert.ok(comments[0].text.includes('| **Garlic** |'));
+  // An answer may not call people: the same words typed by a person do, the comment of the app does not
+  const typed = await api(admin, `/issues/${issue.idReadable}/comments?fields=textPreview`, {text: NAMES});
+  const [{textPreview, text}] = await api(admin, `/issues/${issue.idReadable}/comments?fields=text,textPreview`);
+  const names = (html) => (html.match(/<a[^>]*(?:users\/|\/hub\/|title)[^>]*>[^<]*/g) ?? []);
+  console.log('typed', typed.textPreview, '\nadded', textPreview.slice(-600));
+  assert.ok(names(typed.textPreview).length >= 2, 'YouTrack knows the names');
+  assert.deepEqual(names(textPreview), []);
+  assert.ok(text.includes('garden@ann.example. In code `@ann` stays.'));
   await picture('added');
   await frame.getByText('Check what matters').scrollIntoViewIfNeeded();
 

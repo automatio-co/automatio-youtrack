@@ -37,6 +37,11 @@ function saveAnswer(user, issueId, entry) {
   user.extensionProperties.answers = JSON.stringify(Object.fromEntries(newest.map((id) => [id, answers[id]])));
 }
 
+/** YouTrack tells a person about every @name in a comment. Words of the agent must not do that, so a joiner without width goes behind the @. Code stays as it is. */
+function withoutMentions(text) {
+  return text.split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/).map((part, i) => (i % 2 ? part : part.replace(/(^|[^\w.+-])@(?=\w)/g, '$1@\u2060'))).join('');
+}
+
 /** What the dialog may see of an entry */
 function view(entry) {
   if (!entry) return { state: 'none' };
@@ -138,7 +143,7 @@ exports.httpHandler = {
         const entry = readAnswers(ctx.currentUser)[ctx.issue.id];
         if (!entry || !entry.answer) return refuse(ctx, 409, 'There is no answer to add.');
         const question = entry.question.replace(/\s+/g, ' ');
-        ctx.issue.addComment('**' + question.replace(/\*/g, '\\*') + '**\n\n' + entry.answer + '\n\n*Answer of an AI agent (Automatio). It can be wrong.*');
+        ctx.issue.addComment('**' + withoutMentions(question.replace(/\*/g, '\\*')) + '**\n\n' + withoutMentions(entry.answer) + '\n\n*Answer of an AI agent (Automatio). It can be wrong.*');
         ctx.response.json({ added: true });
       }
     }
